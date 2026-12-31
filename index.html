@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="description" content="Visualizador e editor simples de imagens com zoom, filtros e modo tela cheia travado." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Imagens" />
+  <title>Visualizador de Imagens</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <circle cx="8.5" cy="9.5" r="1.5" />
+            <path d="M21 15l-4.5-4.5a1.5 1.5 0 0 0-2.1 0L6 19" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Visualizador de Imagens</h1>
+          <p class="brand-subtitle">Galeria local simples e responsiva</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <input
+          id="image-input"
+          class="sr-only"
+          type="file"
+          accept="image/*"
+          multiple
+          aria-label="Selecionar imagens do dispositivo"
+        />
+        <button id="select-btn" class="btn-primary" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 16V4" />
+            <path d="M7 9l5-5 5 5" />
+            <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+          </svg>
+          <span>Selecionar imagens</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="viewer-card" aria-label="Área de visualização em destaque">
+        <div id="viewer-header" class="viewer-header" hidden>
+          <p id="viewer-name" class="viewer-name"></p>
+          <div class="viewer-meta">
+            <span id="viewer-dimensions" class="meta-pill" hidden></span>
+            <span id="viewer-position" class="meta-pill"></span>
+          </div>
+        </div>
+
+        <div id="viewer-stage" class="viewer-stage">
+          <div id="viewer-empty" class="empty-state">
+            <div class="empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <circle cx="8.5" cy="9.5" r="1.5" />
+                <path d="M21 15l-4.5-4.5a1.5 1.5 0 0 0-2.1 0L6 19" />
+              </svg>
+            </div>
+            <h2 class="empty-title">Nenhuma imagem em destaque</h2>
+            <p class="empty-text">
+              Use o botão <strong>Selecionar imagens</strong> para carregar fotos do seu dispositivo e clicar em uma miniatura.
+            </p>
+          </div>
+
+          <img
+            id="viewer-image"
+            class="viewer-image"
+            alt=""
+            draggable="false"
+            hidden
+          />
+
+          <div id="lock-overlay" class="lock-overlay" hidden aria-hidden="true"></div>
+
+          <button
+            id="exit-fullscreen-btn"
+            class="exit-fullscreen-btn"
+            type="button"
+            hidden
+            aria-label="Sair da tela cheia"
+          >
+            <span id="exit-hold-progress" class="exit-hold-progress" aria-hidden="true"></span>
+            <svg class="exit-fullscreen-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 3H5a2 2 0 0 0-2 2v4" />
+              <path d="M15 3h4a2 2 0 0 1 2 2v4" />
+              <path d="M9 21H5a2 2 0 0 1-2-2v-4" />
+              <path d="M15 21h4a2 2 0 0 0 2-2v-4" />
+            </svg>
+            <span id="exit-fullscreen-label" class="exit-fullscreen-label">Sair da tela cheia</span>
+          </button>
+        </div>
+
+        <div id="viewer-toolbar" class="viewer-toolbar" hidden aria-label="Controles de zoom">
+          <div class="zoom-controls" role="group" aria-label="Zoom da imagem">
+            <button
+              id="zoom-out-btn"
+              class="btn-control"
+              type="button"
+              aria-label="Diminuir zoom"
+              title="Diminuir zoom"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.35-4.35" />
+                <path d="M8 11h6" />
+              </svg>
+              <span>Zoom −</span>
+            </button>
+
+            <output id="zoom-level" class="zoom-level" aria-live="polite">100%</output>
+
+            <button
+              id="zoom-in-btn"
+              class="btn-control"
+              type="button"
+              aria-label="Aumentar zoom"
+              title="Aumentar zoom"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="M21 21l-4.35-4.35" />
+                <path d="M11 8v6" />
+                <path d="M8 11h6" />
+              </svg>
+              <span>Zoom +</span>
+            </button>
+
+            <button
+              id="zoom-reset-btn"
+              class="btn-control btn-control-reset"
+              type="button"
+              aria-label="Resetar zoom para 100%"
+              title="Resetar zoom para 100%"
+            >
+              <span>Resetar</span>
+            </button>
+          </div>
+
+          <div class="toolbar-right">
+            <p id="pan-hint" class="pan-hint" hidden>Arraste a imagem para mover</p>
+            <button
+              id="fullscreen-lock-btn"
+              class="btn-control btn-lock"
+              type="button"
+              aria-label="Ativar tela cheia com bloqueio de toques"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+                <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+                <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
+                <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+                <rect x="9" y="11" width="6" height="5" rx="1" />
+                <path d="M10.5 11V9.5a1.5 1.5 0 0 1 3 0V11" />
+              </svg>
+              <span>Tela cheia (travar)</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="editor-panel" class="editor-panel" hidden aria-label="Controles de edição">
+          <div class="editor-actions">
+            <button
+              id="grayscale-btn"
+              class="btn-control btn-toggle"
+              type="button"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+              </svg>
+              <span>Preto e branco</span>
+            </button>
+
+            <button
+              id="rotate-btn"
+              class="btn-control"
+              type="button"
+              aria-label="Girar imagem em 90 graus"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+              <span>Girar 90°</span>
+              <span id="rotation-badge" class="inline-badge" hidden>0°</span>
+            </button>
+
+            <button
+              id="reset-effects-btn"
+              class="btn-control btn-control-reset"
+              type="button"
+              disabled
+            >
+              <span>Resetar efeitos</span>
+            </button>
+          </div>
+
+          <div class="editor-sliders">
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="slider-label" for="brightness-slider">Brilho</label>
+                <output id="brightness-value" class="slider-value" for="brightness-slider">100%</output>
+              </div>
+              <input
+                id="brightness-slider"
+                class="range-slider"
+                type="range"
+                min="0"
+                max="200"
+                step="1"
+                value="100"
+              />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-label-row">
+                <label class="slider-label" for="contrast-slider">Contraste</label>
+                <output id="contrast-value" class="slider-value" for="contrast-slider">100%</output>
+              </div>
+              <input
+                id="contrast-slider"
+                class="range-slider"
+                type="range"
+                min="0"
+                max="200"
+                step="1"
+                value="100"
+              />
+            </div>
+          </div>
+
+          <div class="editor-footer">
+            <button id="download-btn" class="btn-download" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v12" />
+                <path d="M7 11l5 5 5-5" />
+                <path d="M4 20h16" />
+              </svg>
+              <span>Baixar imagem editada</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="gallery-section" aria-label="Galeria de imagens">
+        <div class="gallery-header">
+          <h2 class="gallery-title">Galeria</h2>
+          <span id="gallery-count" class="gallery-count">0 imagens</span>
+        </div>
+
+        <div id="gallery-empty" class="gallery-empty">
+          Suas imagens aparecerão organizadas aqui em grade.
+        </div>
+
+        <ul id="gallery-grid" class="gallery-grid" hidden></ul>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
